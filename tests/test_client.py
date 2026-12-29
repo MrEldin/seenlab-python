@@ -45,7 +45,7 @@ class ClientTest(unittest.TestCase):
         self.client.track("customer-0002", "report made")
         self.client.flush()
         a, b = self.stub.bodies
-        self.assertEqual({**a, "e": [e["n"] for e in a["e"]]}, {"k": KEY, "u": "customer-0001", "pf": "server", "co": "DE", "sdk": "python/1.0.0", "e": ["signup"]})
+        self.assertEqual({**a, "e": [e["n"] for e in a["e"]]}, {"k": KEY, "u": "customer-0001", "pf": "server", "co": "DE", "sdk": "python/1.0.1", "e": ["signup"]})
         self.assertEqual(b["u"], "customer-0002")
         self.assertAlmostEqual(b["e"][0].pop("t") / 1000, time.time(), delta=5)
         self.assertEqual(b["e"][0], {"n": "purchase", "v": 49.0, "cur": "EUR", "tx": "inv_1"})

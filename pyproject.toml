@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seenlab"
-version = "1.0.0"
+version = "1.0.1"
 description = "See the path to money in your product: sign-up, trial, payment. For Django, Flask, FastAPI and any Python."
 readme = "README.md"
 requires-python = ">=3.8"

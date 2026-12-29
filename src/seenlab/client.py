@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import ssl
 import sys
 import threading
 import time
@@ -11,12 +12,31 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional, Union
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 EVENTS = "https://api.seenlab.io/api/t/events"
 MAX_QUEUE = 1000
 MAX_BATCH = 50
 
 CustomerId = Union[str, int]
+
+
+def _certificates() -> ssl.SSLContext:
+    """Python from python.org on a Mac comes without root certificates, and then no address can be trusted: use certifi's or the system's own."""
+    context = ssl.create_default_context()
+    paths = ssl.get_default_verify_paths()
+    if not paths.cafile and not paths.capath and not context.get_ca_certs():
+        files = ["/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"]
+        try:
+            import certifi  # only when it is there already
+
+            files.insert(0, certifi.where())
+        except ImportError:
+            pass
+        for file in files:
+            if os.path.isfile(file):
+                context.load_verify_locations(cafile=file)
+                break
+    return context
 
 
 def _person(customer_id: Any) -> str:
@@ -45,6 +65,7 @@ class Seenlab:
         self._queue: List[Dict[str, Any]] = []
         self._failures = 0
         self._retry_at = 0.0
+        self._tls = _certificates()
         self._off = not re.fullmatch(r"sl_[a-z0-9]{10}", self._key)
         self._fresh()
         if self._off:
@@ -172,7 +193,7 @@ class Seenlab:
             wait = max(0.1, min(wait, self._until - time.time()))
         request = urllib.request.Request(self._endpoint, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "seenlab-python/" + VERSION})
         try:
-            with urllib.request.urlopen(request, timeout=wait) as r:
+            with urllib.request.urlopen(request, timeout=wait, context=self._tls if self._endpoint.startswith("https") else None) as r:
                 status, text = r.status, r.read()
         except urllib.error.HTTPError as e:
             status, text = e.code, e.read()
